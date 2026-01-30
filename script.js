@@ -1,5 +1,6 @@
 // Hamburg Abitur Calculator - JavaScript Logic
-
+let gradesTable = [];
+let examsTable = []
 // Grade conversion table (points to grade)
 const gradeTable = [
     { min: 0, max: 300, grade: 4.0 },
@@ -45,17 +46,21 @@ function pointsToGrade(points) {
     return 4.0; // Default to worst grade if out of range
 }
 
+let valueZero = false;
 // Calculate Block 1 (Semester courses)
 function calculateBlock1() {
     const table = document.getElementById('block1-table');
     const rows = table.querySelectorAll('tbody tr');
-    
+    const tempGradesTable = [];
     let rawSum = 0;
     let courseCount = 0;
-    
+    valueZero = false;
+
     // Calculate each row
     rows.forEach(row => {
         if(row.classList.contains("final-row")) return;
+        const gradesRow = [];
+        gradesRow.push(row.querySelector('.subject-name').value);
         const inputs = row.querySelectorAll('.semester-input');
         const weight = parseInt(row.dataset.weight) || 1;
         const sumCell = row.querySelector('.row-sum');
@@ -65,12 +70,20 @@ function calculateBlock1() {
         
         inputs.forEach(input => {
             const value = parseFloat(input.value);
-            if (!isNaN(value) && value >= 0 && value <= 15) {
+            gradesRow.push(!isNaN(value) && value > 0 && value <= 15 ? value : null);
+            if (!isNaN(value) && value > 0 && value <= 15) {
                 rowSum += value;
                 rowCourseCount++;
+            } else if(value === 0) {
+                input.value = 0;
+                valueZero = true;
+            } else {
+                input.value = null;
             }
         });
         
+        tempGradesTable.push(gradesRow);
+
         // Apply weighting (Profilfach and Kernfach e.A. are weighted 2x)
         const weightedSum = rowSum * weight;
         sumCell.textContent = weightedSum;
@@ -80,6 +93,8 @@ function calculateBlock1() {
         courseCount += rowCourseCount;
     });
     
+    saveSemesterTable(tempGradesTable);
+
     // Normalize to 40 courses
     // Formula: (rawSum * 40) / (courseCount + 8)
     // The +8 accounts for the 8 extra weighted semester points (2 subjects × 4 semesters each)
@@ -96,21 +111,12 @@ function calculateBlock1() {
     // Validation messages
     const messagesDiv = document.getElementById('block1-messages');
     messagesDiv.innerHTML = '';
-    
-    if (courseCount < 32) {
-        messagesDiv.innerHTML += '<div class="warning">Zu wenig eingebrachte Kurse! (Mindestens 32 erforderlich)</div>';
-    } else if (courseCount > 40) {
-        messagesDiv.innerHTML += '<div class="warning">Zu viele Kurse eingebracht! (Maximal 40 erlaubt)</div>';
-    } else {
-        messagesDiv.innerHTML += '';
-    }
-    
-    if (normalizedSum < 200) {
-        messagesDiv.innerHTML += '<div class="error">Mindestens 200 Punkte in Block 1 erforderlich!</div>';
-    } else {
-        messagesDiv.innerHTML += '';
-    }
-    
+
+    if (courseCount < 32) messagesDiv.innerHTML += '<div class="warning">Zu wenig eingebrachte Kurse! (Mindestens 32 erforderlich)</div>';
+    if (courseCount > 40) messagesDiv.innerHTML += '<div class="warning">Zu viele Kurse eingebracht! (Maximal 40 erlaubt)</div>';
+    if (valueZero) messagesDiv.innerHTML += '<div class="error">Du darfst keinen Kurs mit 0 Punkten einbringen!</div>';
+    if (normalizedSum < 200) messagesDiv.innerHTML += '<div class="error">Mindestens 200 Punkte in Block 1 erforderlich!</div>';
+
     return {
         rawSum: rawSum,
         courseCount: courseCount,
@@ -120,12 +126,29 @@ function calculateBlock1() {
 
 // Calculate Block 2 (Exam results)
 function calculateBlock2() {
-    const exam1 = parseFloat(document.getElementById('exam1').value) || 0;
-    const exam2 = parseFloat(document.getElementById('exam2').value) || 0;
-    const exam3 = parseFloat(document.getElementById('exam3').value) || 0;
-    const exam4 = parseFloat(document.getElementById('exam4').value) || 0;
+    const table = document.getElementById('block2-table');
+    const rows = table.querySelectorAll('tbody tr');
+    const tempGradesTable = [];
+    let examSum = 0;
+    rows.forEach((row, i) => {
+        if(row.classList.contains("final-row")) return;
+        const gradesRow = [];
+        gradesRow.push(row.querySelector('.exam-name').value);
+        const inputs = row.querySelectorAll('.exam-input');
+        inputs.forEach(input => {
+            const value = parseFloat(input.value);
+            gradesRow.push(!isNaN(value) && value >= 0 && value <= 15 ? value : null);
+            if (!isNaN(value) && value >= 0 && value <= 15) {
+                examSum += value;
+            } else {
+                input.value = null;
+            }
+        });
+        tempGradesTable.push(gradesRow);
+    });
+
+    saveExamTable(tempGradesTable);
     
-    const examSum = exam1 + exam2 + exam3 + exam4;
     const block2Sum = examSum * 5;
     
     document.getElementById('exam-sum').textContent = examSum;
@@ -137,8 +160,6 @@ function calculateBlock2() {
     
     if (block2Sum < 100) {
         messagesDiv.innerHTML += '<div class="error">Mindestens 100 Punkte in Block 2 erforderlich!</div>';
-    } else {
-        messagesDiv.innerHTML += '';
     }
     
     return {
@@ -161,8 +182,10 @@ function calculateResults() {
 
     const messagesDiv = document.getElementById('result-messages');
     messagesDiv.innerHTML = '';
-    
-    if (totalPoints < 300) {
+
+    if (valueZero) {
+        messagesDiv.innerHTML += '<div class="error">Nicht bestanden! Du darfst keinen Kurs in Block 1 mit 0 Punkten einbringen!</div>';
+    } else if (totalPoints < 300) {
         messagesDiv.innerHTML += '<div class="error">Nicht bestanden! Mindestens 300 Punkte erforderlich.</div>';
     } else if (block1.normalizedSum < 200) {
         messagesDiv.innerHTML += '<div class="error">Nicht bestanden! Mindestens 200 Punkte in Block 1 erforderlich.</div>';
@@ -181,7 +204,27 @@ function calculateResults() {
 
 // Initialize event listeners
 function init() {
+    loadTable();
+    document.querySelector("footer #year").innerText = new Date().getFullYear();
     // Add listeners to all semester inputs
+    const subjectInputs = document.querySelectorAll('.subject-name');
+    subjectInputs.forEach(input => {
+        input.addEventListener('input', (e) => {
+            let i = e.target.closest("tr").sectionRowIndex;
+            const tempGradesTable = gradesTable;
+            tempGradesTable[i][0] = e.target.value;
+            saveSemesterTable(tempGradesTable);
+        });
+    })
+    const examNameInputs = document.querySelectorAll('.exam-name');
+    examNameInputs.forEach(input => {
+        input.addEventListener('input', (e) => {
+            let i = e.target.closest("tr").sectionRowIndex;
+            const tempGradesTable = examsTable;
+            tempGradesTable[i][0] = e.target.value;
+            saveExamTable(tempGradesTable);
+        });
+    })
     const semesterInputs = document.querySelectorAll('.semester-input');
     semesterInputs.forEach(input => {
         input.addEventListener('input', calculateResults);
@@ -202,4 +245,43 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {
     init();
+}
+
+function saveSemesterTable(table) {
+    gradesTable = table;
+    localStorage.setItem("gradesTable", JSON.stringify(table));
+}
+function saveExamTable(table) {
+    examsTable = table;
+    localStorage.setItem("examTable", JSON.stringify(table));
+}
+
+function loadTable() {
+    const rawSem = localStorage.getItem("gradesTable");
+    const rawExam = localStorage.getItem("examTable");
+    if(rawSem) {
+        gradesTable = JSON.parse(rawSem);
+        const table = document.getElementById('block1-table');
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach((row, i) => {
+            if(row.classList.contains("final-row")) return;
+            const inputs = row.querySelectorAll('.td-input input');
+            inputs.forEach((input, ii) => {
+                input.value = gradesTable[i][ii];
+            });
+        });
+    }
+    if(rawExam) {
+        gradesTable = JSON.parse(rawExam);
+        const table = document.getElementById('block2-table');
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach((row, i) => {
+            if(row.classList.contains("final-row")) return;
+            const inputs = row.querySelectorAll('.td-input input');
+            inputs.forEach((input, ii) => {
+                input.value = gradesTable[i][ii];
+            });
+        });
+    }
+    return [rawSem, rawExam];
 }

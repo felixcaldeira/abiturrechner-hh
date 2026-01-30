@@ -178,11 +178,20 @@
             text-decoration: none;
             color: white;
         }
-        @media (max-width: 600px) {
+        @media (max-width: 700px) {
+            body {
+                padding: 0rem;
+                gap: 0rem;
+            }
+            footer {
+                text-align: center;
+                padding: 1rem;
+            }
             h1 {
                 font-size: 2rem;
             }
             main {
+                border-radius: 0;
                 padding: 1rem
             }
         }
@@ -335,7 +344,7 @@
             
             
             <p class="note">* doppelt einzubringen</p>
-            <p class="note">** sofern nicht bereits im Profilfach / Prüfungsfach</p>
+            <p class="note">** sofern nicht bereits im Profilfach / 4. Prüfungsfach</p>
             
             <!-- <div style="margin-top: 20px;">
                 <p><strong>Summe von Semesterergebnissen:</strong> <span id="block1-raw-sum">0</span></p>
@@ -350,7 +359,7 @@
             <h2>Block 2 - Abiturprüfungen</h2>
             <hr>
             <div class="table-container">
-                <table>
+                <table id="block2-table">
                     <thead>
                         <tr>
                             <th>Prüfungsfach</th>
@@ -361,29 +370,29 @@
                     <tbody>
                         <tr>
                             <td class="td-left">Profilfach</td>
-                            <td class="td-input"><input type="text" id="exam1-name" placeholder="z.B. PGW"></td>
+                            <td class="td-input"><input type="text" class="exam-name" placeholder="z.B. PGW"></td>
                             <td class="td-input"><input type="number" min="0" max="15" id="exam1" class="exam-input"></td>
                         </tr>
                         <tr>
                             <td class="td-left">Kernfach e.A. (schriftl.)</td>
-                            <td class="td-input"><input type="text" id="exam2-name" placeholder="z.B. Deutsch"></td>
+                            <td class="td-input"><input type="text" class="exam-name"1 placeholder="z.B. Deutsch"></td>
                             <td class="td-input"><input type="number" min="0" max="15" id="exam2" class="exam-input"></td>
                         </tr>
                         <tr>
                             <td class="td-left">Kernfach</td>
-                            <td class="td-input"><input type="text" id="exam3-name" placeholder="z.B. Mathe"></td>
+                            <td class="td-input"><input type="text" class="exam-name"1 placeholder="z.B. Mathe"></td>
                             <td class="td-input"><input type="number" min="0" max="15" id="exam3" class="exam-input"></td>
                         </tr>
                         <tr>
                             <td class="td-left">Prüfungsfach</td>
-                            <td class="td-input"><input type="text" id="exam4-name" placeholder="z.B. Religion"></td>
+                            <td class="td-input"><input type="text" class="exam-name"1 placeholder="z.B. Religion"></td>
                             <td class="td-input"><input type="number" min="0" max="15" id="exam4" class="exam-input"></td>
                         </tr>
-                        <tr>
+                        <tr class="final-row">
                             <td class="final-cell" colspan="2"><strong>Summe:</strong></td>
                             <td class="sum-cell" id="exam-sum">0</td>
                         </tr>
-                        <tr>
+                        <tr class="final-row">
                             <td class="final-cell" colspan="2"><strong>Block 2: Punktsumme:</strong></td>
                             <td class="sum-cell" id="block2-sum">0</td>
                         </tr>
@@ -406,9 +415,11 @@
             
             <div id="result-messages"></div>
         </div>
+
+        <p class="note" style="text-align: center">Keinerlei Daten, die auf der Webseite angegeben werden, werden an den Host zurückgeschickt. Daten sind lediglich lokal auf dem Endgerät des Nutzers gespeichert.</p>
     </main>
 
-    <footer>© 2026 Felix Johannes Caldeira Cabral (FJCC) — <a href="https://felixcaldeira.de">https://felixcaldeira.de</a></footer>
+    <footer>Copyright © <span id="year"></span> Felix Johannes Caldeira Cabral (FJCC) — <a href="https://felixcaldeira.de">https://felixcaldeira.de</a></footer>
     <script src="script.js"></script>
 </body>
 </html>
